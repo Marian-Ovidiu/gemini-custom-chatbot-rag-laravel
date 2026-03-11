@@ -10,6 +10,7 @@ use App\Repositories\Eloquent\EloquentDocumentRepository;
 use App\Repositories\Eloquent\EloquentIngestionLogRepository;
 use App\Repositories\Eloquent\EloquentRagChatRepository;
 use App\Repositories\Eloquent\EloquentRagRetrievalRepository;
+use Chatbot\RagLaravel\Console\Commands\RagInstallCommand;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -20,10 +21,6 @@ class RagLaravelServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/rag.php', 'rag');
-
-        if (config('rag.runtime', 'legacy') !== 'package') {
-            return;
-        }
 
         $this->app->bind(RagRetrievalRepository::class, EloquentRagRetrievalRepository::class);
         $this->app->bind(RagChatRepository::class, EloquentRagChatRepository::class);
@@ -41,7 +38,18 @@ class RagLaravelServiceProvider extends ServiceProvider
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], 'rag-laravel-migrations');
 
-        if (config('rag.package.load_routes', false) && config('rag.runtime', 'legacy') === 'package') {
+        $this->publishes([
+            __DIR__.'/../stubs/routes/rag.stub.php' => base_path('routes/rag.php'),
+            __DIR__.'/../stubs/app/Adapters/Rag/ApiDataLoaderAdapter.stub.php' => app_path('Adapters/Rag/ApiDataLoaderAdapter.php'),
+        ], 'rag-laravel-stubs');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                RagInstallCommand::class,
+            ]);
+        }
+
+        if (config('rag.package.load_routes', true)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         }
 

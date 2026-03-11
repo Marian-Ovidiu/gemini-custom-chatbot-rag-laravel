@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'runtime' => env('RAG_RUNTIME', 'legacy'),
+    'runtime' => env('RAG_RUNTIME', 'package'),
     'package' => [
-        'load_routes' => (bool) env('RAG_PACKAGE_LOAD_ROUTES', false),
+        'load_routes' => (bool) env('RAG_PACKAGE_LOAD_ROUTES', true),
     ],
     'chunk_size' => (int) env('RAG_CHUNK_SIZE', 1200),
     'chunk_overlap' => (int) env('RAG_CHUNK_OVERLAP', 200),
