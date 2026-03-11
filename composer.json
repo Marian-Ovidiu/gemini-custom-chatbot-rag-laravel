@@ -1,0 +1,26 @@
+{
+    "name": "chatbot/rag-laravel",
+    "version": "1.0.0",
+    "description": "Laravel adapter package for rag-core.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "chatbot/rag-core": "^1.0",
+        "laravel/framework": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatbot\\RagLaravel\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatbot\\RagLaravel\\RagLaravelServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
