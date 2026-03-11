@@ -4,8 +4,11 @@ namespace Chatbot\RagLaravel\Http\Controllers\Internal;
 
 use App\DataTransferObjects\Rag\AskInput;
 use App\DataTransferObjects\Rag\StreamEvent;
+use App\Exceptions\ChatAttachmentUploadException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ChatAskRequest;
+use App\Http\Requests\StoreChatMessageRequest;
+use App\Models\Message;
+use App\Services\ChatAttachmentStorageService;
 use App\Services\RagChatService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -13,20 +16,14 @@ use Throwable;
 class ChatAskStreamController extends Controller
 {
     public function __invoke(
-        ChatAskRequest $request,
+        StoreChatMessageRequest $request,
         RagChatService $chatService,
+        ChatAttachmentStorageService $attachmentStorageService,
     ): StreamedResponse {
-        $payload = AskInput::fromArray([
-            'question' => (string) $request->string('question'),
-            'conversation_id' => $request->filled('conversation_id') ? (int) $request->integer('conversation_id') : null,
-            'user_id' => $request->filled('user_id') ? (int) $request->integer('user_id') : null,
-            'top_k' => (int) ($request->integer('top_k') ?: config('rag.retrieval.top_k', 5)),
-            'include_public' => $request->boolean('include_public', true),
-            'tenant_key' => $request->filled('tenant_key') ? (string) $request->string('tenant_key') : null,
-            'tenant_value' => $request->input('tenant_value'),
-        ]);
+        $payload = AskInput::fromArray($request->chatPayload());
+        $uploadedImages = $request->uploadedImages();
 
-        return response()->stream(function () use ($chatService, $payload): void {
+        return response()->stream(function () use ($chatService, $payload, $uploadedImages, $attachmentStorageService): void {
             echo StreamEvent::start()->toSse();
             @ob_flush();
             @flush();
@@ -37,6 +34,16 @@ class ChatAskStreamController extends Controller
                     @ob_flush();
                     @flush();
                 });
+
+                if ($uploadedImages !== []) {
+                    $message = Message::query()->find((int) $result['user_message_id']);
+
+                    if ($message === null) {
+                        throw new ChatAttachmentUploadException('User message for attachment upload was not found.');
+                    }
+
+                    $attachmentStorageService->storeForMessage($message, $uploadedImages);
+                }
 
                 echo StreamEvent::done($result)->toSse();
                 @ob_flush();
