@@ -32,6 +32,22 @@ return [
         'model' => env('RAG_CHAT_MODEL', 'local-chat-v1'),
         'provider_timeout_seconds' => (int) env('RAG_CHAT_PROVIDER_TIMEOUT_SECONDS', 20),
         'retry_backoff_ms' => [200, 600, 1200],
+        'voice' => [
+            'enabled' => (bool) env('RAG_CHAT_VOICE_ENABLED', false),
+            'max_audio_size_kb' => (int) env('RAG_CHAT_VOICE_MAX_AUDIO_SIZE_KB', 10240),
+            'allowed_mime_types' => [
+                'audio/mpeg',
+                'audio/wav',
+                'audio/x-wav',
+                'audio/ogg',
+                'audio/webm',
+                'audio/mp4',
+                'audio/x-m4a',
+            ],
+            'transcription_model' => env('RAG_CHAT_VOICE_TRANSCRIPTION_MODEL', env('RAG_CHAT_MODEL', 'gemini-2.0-flash')),
+            'timeout_seconds' => (int) env('RAG_CHAT_VOICE_TIMEOUT_SECONDS', (int) env('RAG_CHAT_PROVIDER_TIMEOUT_SECONDS', 20)),
+            'retry_backoff_ms' => [200, 600, 1200],
+        ],
         'rate_limit_per_minute' => (int) env('RAG_CHAT_RATE_LIMIT_PER_MINUTE', 20),
         'attachments' => [
             'disk' => env('RAG_CHAT_ATTACHMENTS_DISK', 'public'),
