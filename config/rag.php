@@ -33,5 +33,19 @@ return [
         'provider_timeout_seconds' => (int) env('RAG_CHAT_PROVIDER_TIMEOUT_SECONDS', 20),
         'retry_backoff_ms' => [200, 600, 1200],
         'rate_limit_per_minute' => (int) env('RAG_CHAT_RATE_LIMIT_PER_MINUTE', 20),
+        'attachments' => [
+            'disk' => env('RAG_CHAT_ATTACHMENTS_DISK', 'public'),
+            'root_path' => env('RAG_CHAT_ATTACHMENTS_ROOT_PATH', 'chat'),
+            'max_images_per_message' => (int) env('RAG_CHAT_ATTACHMENTS_MAX_IMAGES_PER_MESSAGE', 5),
+            'max_image_size_kb' => (int) env('RAG_CHAT_ATTACHMENTS_MAX_IMAGE_SIZE_KB', 10240),
+            'max_total_size_kb' => (int) env('RAG_CHAT_ATTACHMENTS_MAX_TOTAL_SIZE_KB', 15360),
+            'url_strategy' => env('RAG_CHAT_ATTACHMENTS_URL_STRATEGY', 'signed'),
+            'signed_url_ttl_minutes' => (int) env('RAG_CHAT_ATTACHMENTS_SIGNED_URL_TTL_MINUTES', 30),
+            'allowed_mime_types' => [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+            ],
+        ],
     ],
 ];
