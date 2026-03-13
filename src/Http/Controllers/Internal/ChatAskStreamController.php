@@ -16,7 +16,6 @@ class ChatAskStreamController extends Controller
     public function __invoke(
         StoreChatMessageRequest $request,
         ChatService $chatService,
-        AudioTranscriptionService $audioTranscriptionService,
     ): StreamedResponse {
         abort_if(! config('rag.features.ui.enabled', true), 404);
 
@@ -24,7 +23,7 @@ class ChatAskStreamController extends Controller
         $uploadedImages = $request->uploadedImages();
         $uploadedAudio = $request->uploadedAudio();
 
-        return response()->stream(function () use ($chatService, $audioTranscriptionService, $payloadInput, $uploadedImages, $uploadedAudio): void {
+        return response()->stream(function () use ($chatService, $payloadInput, $uploadedImages, $uploadedAudio): void {
             echo StreamEvent::start()->toSse();
             @ob_flush();
             @flush();
@@ -45,6 +44,7 @@ class ChatAskStreamController extends Controller
                         throw new RuntimeException('Voice input is disabled.');
                     }
 
+                    $audioTranscriptionService = $this->resolveAudioTranscriptionService();
                     $resolvedPayload['question'] = $audioTranscriptionService->transcribe($uploadedAudio);
                 }
 
@@ -68,5 +68,17 @@ class ChatAskStreamController extends Controller
             'Connection' => 'keep-alive',
             'X-Accel-Buffering' => 'no',
         ]);
+    }
+
+    protected function resolveAudioTranscriptionService(): AudioTranscriptionService
+    {
+        if (! app()->bound(AudioTranscriptionService::class)) {
+            throw new RuntimeException('Voice transcription service is not configured.');
+        }
+
+        /** @var AudioTranscriptionService $service */
+        $service = app(AudioTranscriptionService::class);
+
+        return $service;
     }
 }

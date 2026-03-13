@@ -59,13 +59,22 @@ class StoreChatMessageRequest extends FormRequest
      */
     public function rules(): array
     {
+        $voiceFeatureEnabled = $this->voiceFeatureEnabled();
         $maxImagesPerMessage = (int) config('rag.chat.attachments.max_images_per_message', self::MAX_IMAGES_COUNT);
         $maxImageSizeKb = (int) config('rag.chat.attachments.max_image_size_kb', self::MAX_IMAGE_SIZE_KB);
         $allowedMimeTypes = config('rag.chat.attachments.allowed_mime_types', self::ALLOWED_IMAGE_MIME_TYPES);
         $allowedMimeTypes = is_array($allowedMimeTypes) ? $allowedMimeTypes : self::ALLOWED_IMAGE_MIME_TYPES;
-        $maxAudioSizeKb = (int) config('rag.chat.voice.max_audio_size_kb', self::MAX_AUDIO_SIZE_KB);
-        $allowedAudioMimeTypes = config('rag.chat.voice.allowed_mime_types', self::ALLOWED_AUDIO_MIME_TYPES);
-        $allowedAudioMimeTypes = is_array($allowedAudioMimeTypes) ? $allowedAudioMimeTypes : self::ALLOWED_AUDIO_MIME_TYPES;
+
+        $audioRules = ['required_without:message', 'nullable', 'file'];
+
+        if ($voiceFeatureEnabled) {
+            $maxAudioSizeKb = (int) config('rag.chat.voice.max_audio_size_kb', self::MAX_AUDIO_SIZE_KB);
+            $allowedAudioMimeTypes = config('rag.chat.voice.allowed_mime_types', self::ALLOWED_AUDIO_MIME_TYPES);
+            $allowedAudioMimeTypes = is_array($allowedAudioMimeTypes) ? $allowedAudioMimeTypes : self::ALLOWED_AUDIO_MIME_TYPES;
+
+            $audioRules[] = 'mimetypes:'.implode(',', $allowedAudioMimeTypes);
+            $audioRules[] = 'max:'.$maxAudioSizeKb;
+        }
 
         return [
             'message' => ['required_without:audio', 'nullable', 'string', 'min:2', 'max:4000'],
@@ -75,13 +84,7 @@ class StoreChatMessageRequest extends FormRequest
             'include_public' => ['nullable', 'boolean'],
             'tenant_key' => ['nullable', 'string', 'max:100'],
             'tenant_value' => ['nullable'],
-            'audio' => [
-                'required_without:message',
-                'nullable',
-                'file',
-                'mimetypes:'.implode(',', $allowedAudioMimeTypes),
-                'max:'.$maxAudioSizeKb,
-            ],
+            'audio' => $audioRules,
             'images' => ['nullable', 'array', 'max:'.$maxImagesPerMessage],
             'images.*' => [
                 'file',
@@ -143,6 +146,11 @@ class StoreChatMessageRequest extends FormRequest
         }
 
         return $audio;
+    }
+
+    protected function voiceFeatureEnabled(): bool
+    {
+        return (bool) config('rag.features.voice.enabled', true);
     }
 
     /**

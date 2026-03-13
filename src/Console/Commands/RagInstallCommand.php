@@ -33,6 +33,16 @@ class RagInstallCommand extends Command
      */
     protected const AVAILABLE_UI_MODES = ['publish', 'package'];
 
+    /**
+     * @var array<string, string>
+     */
+    protected const FEATURE_PUBLISH_TAGS = [
+        'core' => 'rag-core',
+        'ui' => 'rag-ui',
+        'images' => 'rag-images',
+        'voice' => 'rag-voice',
+    ];
+
     protected $signature = 'rag:install
                             {--preset=full : Installation preset: core|api|full|custom}
                             {--features= : Comma-separated features (core,ui,images,voice)}
@@ -71,48 +81,40 @@ class RagInstallCommand extends Command
         $this->components->twoColumnDetail('Features', $features !== [] ? implode(', ', $features) : '(none)');
         $this->components->twoColumnDetail('Stack', $stack);
         $this->components->twoColumnDetail('UI mode', $uiMode);
+        $publishTags = $this->resolvePublishTags($features, $uiMode);
 
-        $this->publishTag('rag-laravel-config', $isForce, $isDryRun);
-        $this->publishTag('rag-laravel-migrations', $isForce, $isDryRun);
+        foreach ($publishTags as $tag) {
+            $this->publishTag($tag, $isForce, $isDryRun);
+        }
 
-        if ($uiMode === 'publish') {
-            $this->publishStub(
-                $files,
-                __DIR__.'/../../../stubs/routes/rag.stub.php',
-                base_path('routes/rag.php'),
-                $isForce,
-                $isDryRun,
-            );
+        $shouldPublishStubs = in_array('rag-stubs', $publishTags, true);
 
-            $this->publishStub(
-                $files,
-                __DIR__.'/../../../stubs/app/Adapters/Rag/ApiDataLoaderAdapter.stub.php',
-                app_path('Adapters/Rag/ApiDataLoaderAdapter.php'),
-                $isForce,
-                $isDryRun,
-            );
-        } else {
-            $this->line('Skip UI stubs publish: ui-mode=package');
+        if (! $shouldPublishStubs) {
+            $this->line('Skip UI stubs publish: ui feature not selected or ui-mode=package');
         }
 
         $this->applyEnvironmentConfiguration($files, $features, $uiMode, $isDryRun);
 
         if (! $this->option('no-migrate')) {
-            if ($isDryRun) {
-                $this->line('DRY RUN: php artisan migrate');
+            if ($this->shouldRunMigrations($features)) {
+                if ($isDryRun) {
+                    $this->line('DRY RUN: php artisan migrate');
+                } else {
+                    $this->call('migrate', ['--force' => true]);
+                }
             } else {
-                $this->call('migrate', ['--force' => true]);
+                $this->line('Skip migrations: core feature not selected.');
             }
         }
 
         $this->newLine();
-        $this->components->twoColumnDetail('Route stub', $uiMode === 'publish' ? 'routes/rag.php' : '(managed by package routes)');
-        $this->components->twoColumnDetail('Adapter stub', $uiMode === 'publish' ? 'app/Adapters/Rag/ApiDataLoaderAdapter.php' : '(not published)');
+        $this->components->twoColumnDetail('Route stub', $shouldPublishStubs ? 'routes/rag.php' : '(not published)');
+        $this->components->twoColumnDetail('Adapter stub', $shouldPublishStubs ? 'app/Adapters/Rag/ApiDataLoaderAdapter.php' : '(not published)');
         $this->components->twoColumnDetail('Config', 'config/rag.php');
         $this->components->twoColumnDetail('Migrations', 'database/migrations');
         $this->newLine();
 
-        if ($uiMode === 'publish') {
+        if ($shouldPublishStubs) {
             $this->components->warn("If you use routes/rag.php, include it from routes/api.php with require base_path('routes/rag.php');");
         }
 
@@ -186,6 +188,42 @@ class RagInstallCommand extends Command
 
     /**
      * @param  list<string>  $features
+     * @return list<string>
+     */
+    protected function resolvePublishTags(array $features, string $uiMode): array
+    {
+        $featureSet = array_fill_keys($features, true);
+        $tags = [];
+
+        foreach (self::AVAILABLE_FEATURES as $feature) {
+            if (! isset($featureSet[$feature])) {
+                continue;
+            }
+
+            $tag = self::FEATURE_PUBLISH_TAGS[$feature] ?? null;
+
+            if (is_string($tag) && $tag !== '') {
+                $tags[] = $tag;
+            }
+        }
+
+        if ($uiMode === 'publish' && isset($featureSet['ui'])) {
+            $tags[] = 'rag-stubs';
+        }
+
+        return array_values(array_unique($tags));
+    }
+
+    /**
+     * @param  list<string>  $features
+     */
+    protected function shouldRunMigrations(array $features): bool
+    {
+        return in_array('core', $features, true);
+    }
+
+    /**
+     * @param  list<string>  $features
      */
     protected function applyEnvironmentConfiguration(
         Filesystem $files,
@@ -202,6 +240,7 @@ class RagInstallCommand extends Command
             'RAG_FEATURE_UI_ENABLED' => isset($featureSet['ui']) ? 'true' : 'false',
             'RAG_FEATURE_IMAGES_ENABLED' => isset($featureSet['images']) ? 'true' : 'false',
             'RAG_FEATURE_VOICE_ENABLED' => isset($featureSet['voice']) ? 'true' : 'false',
+            'RAG_CHAT_VOICE_ENABLED' => isset($featureSet['voice']) ? 'true' : 'false',
             'RAG_PACKAGE_LOAD_ROUTES' => $uiMode === 'package' ? 'true' : 'false',
         ];
 
@@ -280,35 +319,5 @@ class RagInstallCommand extends Command
             '--tag' => $tag,
             '--force' => $force,
         ]);
-    }
-
-    protected function publishStub(
-        Filesystem $files,
-        string $sourcePath,
-        string $targetPath,
-        bool $force,
-        bool $dryRun,
-    ): void {
-        if (! $files->exists($sourcePath)) {
-            $this->components->error("Stub not found: {$sourcePath}");
-
-            return;
-        }
-
-        if ($files->exists($targetPath) && ! $force) {
-            $this->line("Skip existing: {$targetPath} (use --force to overwrite)");
-
-            return;
-        }
-
-        if ($dryRun) {
-            $this->line("DRY RUN: publish {$sourcePath} => {$targetPath}");
-
-            return;
-        }
-
-        $files->ensureDirectoryExists(dirname($targetPath));
-        $files->copy($sourcePath, $targetPath);
-        $this->line("Published: {$targetPath}");
     }
 }

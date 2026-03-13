@@ -43,18 +43,41 @@ class RagLaravelServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->publishes([
+        $configPublishMap = [
             __DIR__.'/../config/rag.php' => config_path('rag.php'),
-        ], 'rag-laravel-config');
+        ];
 
-        $this->publishesMigrations([
+        $migrationsPublishMap = [
             __DIR__.'/../database/migrations' => database_path('migrations'),
-        ], 'rag-laravel-migrations');
+        ];
 
-        $this->publishes([
+        $stubsPublishMap = [
             __DIR__.'/../stubs/routes/rag.stub.php' => base_path('routes/rag.php'),
             __DIR__.'/../stubs/app/Adapters/Rag/ApiDataLoaderAdapter.stub.php' => app_path('Adapters/Rag/ApiDataLoaderAdapter.php'),
-        ], 'rag-laravel-stubs');
+        ];
+
+        $uiPublishMap = [
+            __DIR__.'/../stubs/resources/js/pages/chat' => resource_path('js/pages/chat'),
+        ];
+
+        $this->publishes($configPublishMap, 'rag-config');
+        $this->publishes($configPublishMap, 'rag-core');
+        $this->publishes($configPublishMap, 'rag-ui');
+        $this->publishes($configPublishMap, 'rag-images');
+        $this->publishes($configPublishMap, 'rag-voice');
+        $this->publishes($uiPublishMap, 'rag-ui');
+
+        $this->publishesMigrations($migrationsPublishMap, 'rag-migrations');
+        $this->publishesMigrations($migrationsPublishMap, 'rag-core');
+
+        $this->publishes($stubsPublishMap, 'rag-stubs');
+
+        /**
+         * Legacy tag aliases for backward compatibility.
+         */
+        $this->publishes($configPublishMap, 'rag-laravel-config');
+        $this->publishesMigrations($migrationsPublishMap, 'rag-laravel-migrations');
+        $this->publishes($stubsPublishMap, 'rag-laravel-stubs');
 
         if ($this->app->runningInConsole()) {
             $this->commands([

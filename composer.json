@@ -9,9 +9,19 @@
         "chatbot/rag-core": "^1.0",
         "laravel/framework": "^12.0"
     },
+    "require-dev": {
+        "orchestra/testbench": "~10.9.0",
+        "pestphp/pest": "^4.4",
+        "pestphp/pest-plugin-laravel": "^4.1"
+    },
     "autoload": {
         "psr-4": {
             "Chatbot\\RagLaravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatbot\\RagLaravel\\Tests\\": "tests/"
         }
     },
     "extra": {
