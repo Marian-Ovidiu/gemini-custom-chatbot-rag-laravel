@@ -2,22 +2,24 @@
 
 namespace Chatbot\RagLaravel\Http\Controllers\Internal;
 
-use App\Http\Controllers\Controller;
-use App\Models\Conversation;
-use App\Services\ChatAttachmentLifecycleService;
+use Chatbot\RagLaravel\Contracts\Services\ChatUiService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Controller;
 
 class ChatConversationDestroyController extends Controller
 {
     public function __invoke(
-        Conversation $conversation,
-        ChatAttachmentLifecycleService $attachmentLifecycleService,
+        string $conversation,
+        ChatUiService $chatUiService,
     ): JsonResponse {
-        $attachmentLifecycleService->purgeConversationAttachments($conversation);
-        $conversation->forceDelete();
+        abort_if(! config('rag.features.ui.enabled', true), 404);
+
+        $deleted = $chatUiService->deleteConversation((int) $conversation);
+
+        abort_if(! $deleted, 404);
 
         return response()->json([
-            'deleted' => true,
+            'deleted' => $deleted,
         ]);
     }
 }

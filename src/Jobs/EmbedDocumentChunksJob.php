@@ -2,9 +2,9 @@
 
 namespace Chatbot\RagLaravel\Jobs;
 
-use App\Repositories\Contracts\DocumentRepository;
-use App\Repositories\Contracts\IngestionLogRepository;
-use App\Services\ChunkEmbeddingIndexer;
+use Chatbot\RagLaravel\Contracts\Repositories\DocumentRepository;
+use Chatbot\RagLaravel\Contracts\Repositories\IngestionLogRepository;
+use Chatbot\RagLaravel\Contracts\Services\ChunkEmbeddingIndexer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;

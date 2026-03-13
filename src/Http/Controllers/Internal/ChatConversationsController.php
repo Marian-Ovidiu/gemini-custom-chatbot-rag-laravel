@@ -2,33 +2,18 @@
 
 namespace Chatbot\RagLaravel\Http\Controllers\Internal;
 
-use App\Http\Controllers\Controller;
-use App\Models\Conversation;
+use Chatbot\RagLaravel\Contracts\Services\ChatUiService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 
 class ChatConversationsController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(ChatUiService $chatUiService): JsonResponse
     {
-        $items = Conversation::query()
-            ->latest('last_message_at')
-            ->latest('updated_at')
-            ->limit(50)
-            ->get()
-            ->map(function (Conversation $conversation): array {
-                return [
-                    'id' => $conversation->id,
-                    'title' => $conversation->title ?: 'Untitled conversation',
-                    'status' => $conversation->status,
-                    'last_message_at' => $conversation->last_message_at?->toIso8601String(),
-                    'updated_at' => $conversation->updated_at?->toIso8601String(),
-                ];
-            })
-            ->values();
+        abort_if(! config('rag.features.ui.enabled', true), 404);
 
         return response()->json([
-            'conversations' => $items,
+            'conversations' => $chatUiService->listConversations(),
         ]);
     }
 }

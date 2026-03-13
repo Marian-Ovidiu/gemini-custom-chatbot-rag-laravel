@@ -5,14 +5,39 @@ return [
     'package' => [
         'load_routes' => (bool) env('RAG_PACKAGE_LOAD_ROUTES', true),
     ],
+    'features' => [
+        'core' => [
+            'enabled' => (bool) env('RAG_FEATURE_CORE_ENABLED', true),
+        ],
+        'ui' => [
+            'enabled' => (bool) env('RAG_FEATURE_UI_ENABLED', true),
+        ],
+        'images' => [
+            'enabled' => (bool) env('RAG_FEATURE_IMAGES_ENABLED', true),
+        ],
+        'voice' => [
+            'enabled' => (bool) env('RAG_FEATURE_VOICE_ENABLED', true),
+        ],
+    ],
+    'bindings' => [
+        'repositories' => [
+            'document' => env('RAG_BINDING_DOCUMENT_REPOSITORY'),
+            'ingestion_log' => env('RAG_BINDING_INGESTION_LOG_REPOSITORY'),
+        ],
+        'services' => [
+            'chunk_embedding_indexer' => env('RAG_BINDING_CHUNK_EMBEDDING_INDEXER'),
+            'document_text_extractor' => env('RAG_BINDING_DOCUMENT_TEXT_EXTRACTOR'),
+            'rag_retrieval' => env('RAG_BINDING_RAG_RETRIEVAL_SERVICE'),
+            'chat' => env('RAG_BINDING_CHAT_SERVICE'),
+            'chat_ui' => env('RAG_BINDING_CHAT_UI_SERVICE'),
+            'audio_transcription' => env('RAG_BINDING_AUDIO_TRANSCRIPTION_SERVICE'),
+        ],
+    ],
     'chunk_size' => (int) env('RAG_CHUNK_SIZE', 1200),
     'chunk_overlap' => (int) env('RAG_CHUNK_OVERLAP', 200),
     'embeddings' => [
         'provider' => env('RAG_EMBEDDINGS_PROVIDER', 'local'),
-        'providers' => [
-            'local' => \App\Services\Embeddings\LocalHashEmbeddingProvider::class,
-            'openai' => \App\Services\Embeddings\OpenAiEmbeddingProvider::class,
-        ],
+        'providers' => [],
         'model' => env('RAG_EMBEDDINGS_MODEL', 'local-hash-v1'),
         'dimensions' => (int) env('RAG_EMBEDDINGS_DIMENSIONS', 384),
         'provider_timeout_seconds' => (int) env('RAG_EMBEDDINGS_PROVIDER_TIMEOUT_SECONDS', 20),
@@ -25,10 +50,7 @@ return [
     ],
     'chat' => [
         'provider' => env('RAG_CHAT_PROVIDER', 'local'),
-        'providers' => [
-            'local' => \App\Services\Chat\LocalChatCompletionProvider::class,
-            'gemini' => \App\Services\Chat\GeminiChatCompletionProvider::class,
-        ],
+        'providers' => [],
         'model' => env('RAG_CHAT_MODEL', 'local-chat-v1'),
         'provider_timeout_seconds' => (int) env('RAG_CHAT_PROVIDER_TIMEOUT_SECONDS', 20),
         'retry_backoff_ms' => [200, 600, 1200],

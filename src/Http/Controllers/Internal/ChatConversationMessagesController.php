@@ -2,30 +2,20 @@
 
 namespace Chatbot\RagLaravel\Http\Controllers\Internal;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\ChatMessageResource;
-use App\Models\Conversation;
-use App\Models\Message;
+use Chatbot\RagLaravel\Contracts\Services\ChatUiService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Controller;
 
 class ChatConversationMessagesController extends Controller
 {
-    public function __invoke(Conversation $conversation): JsonResponse
+    public function __invoke(string $conversation, ChatUiService $chatUiService): JsonResponse
     {
-        $messages = Message::query()
-            ->where('conversation_id', $conversation->id)
-            ->orderBy('id')
-            ->with('attachments')
-            ->get()
-            ->pipe(fn ($items) => ChatMessageResource::collection($items)->resolve());
+        abort_if(! config('rag.features.ui.enabled', true), 404);
 
-        return response()->json([
-            'conversation' => [
-                'id' => $conversation->id,
-                'title' => $conversation->title ?: 'Untitled conversation',
-                'status' => $conversation->status,
-            ],
-            'messages' => $messages,
-        ]);
+        $payload = $chatUiService->getConversationMessages((int) $conversation);
+
+        abort_if($payload === null, 404);
+
+        return response()->json($payload);
     }
 }

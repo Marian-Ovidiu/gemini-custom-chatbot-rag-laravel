@@ -2,11 +2,10 @@
 
 namespace Chatbot\RagLaravel\Jobs;
 
-use App\Jobs\EmbedDocumentChunksJob as AppEmbedDocumentChunksJob;
-use App\Repositories\Contracts\DocumentRepository;
-use App\Repositories\Contracts\IngestionLogRepository;
-use App\Support\DocumentChunker;
-use App\Support\DocumentTextExtractor;
+use Chatbot\RagLaravel\Contracts\Repositories\DocumentRepository;
+use Chatbot\RagLaravel\Contracts\Repositories\IngestionLogRepository;
+use Chatbot\RagLaravel\Contracts\Services\DocumentTextExtractor;
+use Chatbot\RagLaravel\Support\DocumentChunker;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -90,7 +89,7 @@ class IngestDocumentJob implements ShouldQueue
                 'last_ingested_at' => $now,
             ]);
 
-            AppEmbedDocumentChunksJob::dispatch($document->id);
+            EmbedDocumentChunksJob::dispatch($document->id);
 
             $logRepository->updateById($logId, [
                 'status' => 'ready',
